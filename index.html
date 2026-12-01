@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe — play in your browser</title>
+<meta name="description" content="Challenge a friend or take on the computer, right in your browser. Track wins across sessions and see the leaderboard.">
+<meta property="og:title" content="Tic Tac Toe — play in your browser">
+<meta property="og:description" content="Challenge a friend or take on the computer, right in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hafezkhan.github.io/tictactoe/">
+<meta property="og:image" content="https://hafezkhan.github.io/tictactoe/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310123A'/%3E%3Cpath d='M16 16 L34 34 M34 16 L16 34' stroke='%23FF5CA8' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='43' cy='43' r='9' fill='none' stroke='%235CF2FF' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#10123A;      /* base */
+    --deep:#080A24;       /* wells */
+    --x:#FF5CA8;          /* player 1 / X */
+    --o:#5CF2FF;          /* player 2 / O */
+    --ice:#E8ECFF;        /* text */
+    --mist:#9AA3D6;       /* secondary text */
+    --line:rgba(160,175,255,.16);
+    --display:"Unbounded", system-ui, sans-serif;
+    --body:"Figtree", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--body);color:var(--ice);background:var(--night);
+    font-size:17px;line-height:1.55;min-height:100vh;overflow-x:hidden;
+  }
+  body::before{ /* aurora */
+    content:"";position:fixed;inset:-20% -10% auto -10%;height:110vh;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(40% 45% at 22% 30%, rgba(255,92,168,.22), transparent 70%),
+      radial-gradient(45% 50% at 80% 25%, rgba(92,242,255,.18), transparent 70%),
+      radial-gradient(60% 60% at 50% 100%, rgba(120,90,255,.20), transparent 70%);
+    filter:blur(10px);
+  }
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--o);outline-offset:3px;border-radius:6px}
+  .wrap{width:min(1120px, 100% - 40px);margin-inline:auto}
+
+  /* nav */
+  nav{display:flex;justify-content:space-between;align-items:center;padding:26px 0}
+  .brand{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.02em;display:flex;gap:10px;align-items:center;text-decoration:none}
+  .brand svg{width:26px;height:26px}
+  nav ul{list-style:none;display:flex;gap:26px;font-size:15px;color:var(--mist)}
+  nav a{text-decoration:none}
+  nav a:hover{color:var(--ice)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:1fr minmax(320px,460px);gap:56px;align-items:center;padding:40px 0 90px}
+  h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,6.2vw,76px);line-height:1.02;letter-spacing:-.02em}
+  h1 .x{color:var(--x);text-shadow:0 0 28px rgba(255,92,168,.55)}
+  h1 .o{color:var(--o);text-shadow:0 0 28px rgba(92,242,255,.55)}
+  .lede{margin-top:22px;max-width:46ch;color:var(--mist);font-size:19px}
+  .lede strong{color:var(--ice);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+  .chip{font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mist);background:rgba(255,255,255,.03)}
+
+  /* game panel */
+  .console{
+    position:relative;border-radius:28px;padding:22px;
+    background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border:1px solid var(--line);
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(14px);
+  }
+  .modes{display:grid;grid-template-columns:1fr 1fr;background:var(--deep);border-radius:14px;padding:4px;position:relative}
+  .modes button{all:unset;cursor:pointer;text-align:center;padding:10px 6px;font-weight:600;font-size:15px;border-radius:11px;color:var(--mist);position:relative;z-index:1;transition:color .2s}
+  .modes button[aria-pressed="true"]{color:var(--ice)}
+  .modes .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:rgba(255,255,255,.09);border:1px solid var(--line);transition:transform .35s cubic-bezier(.6,0,.2,1)}
+  .modes[data-mode="pvc"] .pill{transform:translateX(100%)}
+
+  .status{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 14px;min-height:28px}
+  .turn{font-family:var(--display);font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--x);box-shadow:0 0 12px var(--x)}
+  .turn[data-sym="O"] .dot{background:var(--o);box-shadow:0 0 12px var(--o)}
+  .msg{font-size:14px;color:var(--mist);text-align:right}
+  .msg.warn{color:#FFC36B}
+
+  .board-wrap{display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr;gap:6px}
+  .axis{display:grid;font-size:12px;color:var(--mist);opacity:.7;font-variant-numeric:tabular-nums}
+  .axis.cols{grid-column:2;grid-template-columns:repeat(3,1fr);text-align:center}
+  .axis.rows{grid-row:2;grid-template-rows:repeat(3,1fr);align-items:center;justify-items:center}
+  .board{grid-column:2;grid-row:2;position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .cell{
+    all:unset;cursor:pointer;position:relative;border-radius:18px;aspect-ratio:1;
+    background:var(--deep);border:1px solid var(--line);
+    display:grid;place-items:center;transition:background .2s, border-color .2s;
+  }
+  .cell:hover:not([data-v]){background:#0d1036;border-color:rgba(160,175,255,.35)}
+  .cell:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+  .cell svg{width:58%;height:58%;overflow:visible}
+  .cell .ghost{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .15s}
+  .board[data-sym="X"] .cell:not([data-v]):hover .ghost.gx,
+  .board[data-sym="O"] .cell:not([data-v]):hover .ghost.go{opacity:.18}
+  .stroke{fill:none;stroke-width:11;stroke-linecap:round}
+  .sx{stroke:var(--x);filter:drop-shadow(0 0 7px rgba(255,92,168,.8))}
+  .so{stroke:var(--o);filter:drop-shadow(0 0 7px rgba(92,242,255,.8))}
+  .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .32s ease-out forwards}
+  .draw.d2{animation-delay:.14s}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .cell.shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+  .cell.win{border-color:currentColor}
+  .beam{position:absolute;inset:0;pointer-events:none;overflow:visible}
+  .beam line{stroke:#fff;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 22px var(--glow));stroke-dasharray:1;stroke-dashoffset:1;animation:draw .45s ease-out forwards}
+  .board.done .cell:not(.win){opacity:.45}
+
+  .actions{display:flex;gap:10px;margin-top:18px}
+  .btn{all:unset;cursor:pointer;flex:1;text-align:center;padding:12px 14px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s}
+  .btn:hover{background:rgba(255,255,255,.09)}
+  .btn.primary{background:linear-gradient(90deg, rgba(255,92,168,.9), rgba(140,110,255,.9));border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .session{display:flex;justify-content:space-between;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--deep);font-size:14px;color:var(--mist)}
+  .session b{font-family:var(--display);font-size:16px;margin-left:6px}
+  .session .p1 b{color:var(--x)} .session .p2 b{color:var(--o)}
+
+  /* sections */
+  section{padding:90px 0;border-top:1px solid var(--line)}
+  h2{font-family:var(--display);font-weight:600;font-size:clamp(28px,3.6vw,40px);letter-spacing:-.01em;line-height:1.1;max-width:20ch}
+  .sub{color:var(--mist);margin-top:14px;max-width:58ch}
+
+  /* leaderboard */
+  .lb{display:grid;grid-template-columns:1fr 1.2fr;gap:40px;margin-top:44px;align-items:stretch}
+  .ranks{display:flex;flex-direction:column;gap:12px}
+  .rank{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+  .rank .pos{font-family:var(--display);font-weight:800;font-size:22px;color:var(--mist)}
+  .rank:first-child .pos{color:#FFD36B;text-shadow:0 0 16px rgba(255,211,107,.6)}
+  .rank .who{font-weight:600}
+  .rank .who small{display:block;font-weight:400;color:var(--mist);font-size:13px}
+  .rank .n{font-family:var(--display);font-weight:800;font-size:30px}
+  .history{margin-top:8px;padding:18px 20px;border-radius:18px;border:1px solid var(--line);flex:1}
+  .history h3{font-size:15px;font-weight:600;margin-bottom:10px}
+  .history table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  .history th{text-align:left;font-weight:500;color:var(--mist);padding:6px 0;border-bottom:1px solid var(--line)}
+  .history td{padding:7px 0;border-bottom:1px solid rgba(160,175,255,.07)}
+  .history td:not(:first-child),.history th:not(:first-child){text-align:right}
+  .history .new td{color:var(--o)}
+  .history .scroll{max-height:230px;overflow:auto}
+  .chart{border-radius:24px;padding:26px 26px 18px;background:var(--deep);border:1px solid var(--line);display:flex;flex-direction:column}
+  .chart h3{font-family:var(--display);font-weight:600;font-size:17px}
+  .chart p{font-size:14px;color:var(--mist);margin-top:4px}
+  .chart svg{width:100%;flex:1;min-height:260px;margin-top:10px}
+  .chart text{fill:var(--mist);font-family:var(--body);font-size:13px}
+  .chart .val{fill:var(--ice);font-family:var(--display);font-weight:600;font-size:18px}
+  .bar{transition:y .6s cubic-bezier(.3,0,.2,1), height .6s cubic-bezier(.3,0,.2,1)}
+
+  /* features */
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:44px;background:var(--line);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+  .f{background:var(--night);padding:30px 28px}
+  .f svg{width:34px;height:34px;margin-bottom:18px}
+  .f h3{font-size:18px;font-weight:600;margin-bottom:8px}
+  .f p{color:var(--mist);font-size:15.5px}
+
+  footer{padding:40px 0 50px;border-top:1px solid var(--line);color:var(--mist);font-size:14px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);opacity:0;padding:12px 18px;border-radius:12px;background:#1b1f55;border:1px solid var(--line);font-size:15px;transition:.3s;z-index:9;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:40px;padding-top:10px}
+    .lb{grid-template-columns:1fr}
+    .feat{grid-template-columns:1fr}
+    nav ul{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#top" aria-label="Tic Tac Toe home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 10 L30 30 M30 10 L10 30" stroke="#FF5CA8" stroke-width="6" stroke-linecap="round"/><circle cx="43" cy="43" r="11" fill="none" stroke="#5CF2FF" stroke-width="6"/></svg>
+      Tic Tac Toe
+    </a>
+    <ul>
+      <li><a href="#play">Play</a></li>
+      <li><a href="#leaderboard">Leaderboard</a></li>
+      <li><a href="#features">What it does</a></li>
+    </ul>
+  </nav>
+
+  <header class="hero" id="top">
+    <div>
+      <h1>Three in a row. <span class="x">X</span> versus <span class="o">O</span>.</h1>
+      <p class="lede">A Python game, rebuilt so you can play it right here. <strong>Challenge a friend on the same screen</strong> or take on the computer, then see how the wins stack up on the leaderboard.</p>
+      <div class="chips" aria-label="Features">
+        <span class="chip">Built in Python</span><span class="chip">Two game modes</span><span class="chip">Saved scores</span><span class="chip">Live leaderboard</span><span class="chip">Win chart</span>
+      </div>
+    </div>
+
+    <div class="console" id="play" aria-label="Game">
+      <div class="modes" id="modes" data-mode="pvp" role="group" aria-label="Game mode">
+        <span class="pill" aria-hidden="true"></span>
+        <button type="button" data-mode="pvp" aria-pressed="true">Person vs Person</button>
+        <button type="button" data-mode="pvc" aria-pressed="false">Person vs Computer</button>
+      </div>
+
+      <div class="status">
+        <div class="turn" id="turn" data-sym="X"><span class="dot"></span><span id="turnText">Player 1's turn</span></div>
+        <div class="msg" id="msg" role="status" aria-live="polite">X goes first</div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="axis cols" aria-hidden="true"><span>0</span><span>1</span><span>2</span></div>
+        <div class="axis rows" aria-hidden="true"><span>0</span><span>1</span><span>2</span></div>
+        <div class="board" id="board" data-sym="X" role="grid" aria-label="Tic Tac Toe board"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="newBtn" type="button">New game</button>
+        <button class="btn primary" id="saveBtn" type="button" disabled>Save session</button>
+      </div>
+      <div class="session" aria-label="This session's Person vs Person wins">
+        <span class="p1">Player 1 <b id="s1">0</b></span>
+        <span>This session</span>
+        <span class="p2">Player 2 <b id="s2">0</b></span>
+      </div>
+    </div>
+  </header>
+</div>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <h2>All-time leaderboard</h2>
+    <p class="sub">Every saved session adds to the totals, and the player with the most wins moves to the top. Person vs Person games count; games against the computer are just for practice.</p>
+    <div class="lb">
+      <div class="ranks">
+        <div id="ranks"></div>
+        <div class="history">
+          <h3>Saved sessions</h3>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Date</th><th>Player 1</th><th>Player 2</th></tr></thead>
+              <tbody id="hist"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="chart">
+        <h3>Total wins</h3>
+        <p>Saved sessions plus the one you're playing now.</p>
+        <svg id="chart" viewBox="0 0 420 300" role="img" aria-label="Bar chart of total wins per player"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">The original runs in the terminal. Everything it does is here in the browser too.</p>
+    <div class="feat">
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#5CF2FF" stroke-width="2"><rect x="3" y="3" width="28" height="28" rx="5"/><path d="M12.3 3v28M21.7 3v28M3 12.3h28M3 21.7h28"/></svg>
+        <h3>A real 3×3 board</h3>
+        <p>The board is a grid of rows and columns. After every move it checks all three rows, three columns and both diagonals for a winner, or calls a draw when the board fills up.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#FF5CA8" stroke-width="2"><circle cx="11" cy="12" r="5"/><circle cx="24" cy="12" r="5"/><path d="M3 29c1-5 4-8 8-8s7 3 8 8M17 25c1.4-2.6 3.8-4 7-4 4 0 7 3 8 8"/></svg>
+        <h3>Two ways to play</h3>
+        <p>Play a friend on the same screen, taking turns as X and O, or play against a computer that picks its spots at random. X always goes first.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#FFC36B" stroke-width="2"><path d="M17 3l13 23H4L17 3z"/><path d="M17 13v6M17 22.5v.5"/></svg>
+        <h3>Mistake-proof moves</h3>
+        <p>Letters, numbers outside 0–2 and already-taken cells are all caught with a clear message, and the turn never switches on a bad move.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#5CF2FF" stroke-width="2"><path d="M8 3h13l6 6v22H8z"/><path d="M21 3v6h6M12 16h11M12 21h11M12 26h7"/></svg>
+        <h3>Results that last</h3>
+        <p>When you save and exit, the session's date and scores are added to a results file without overwriting earlier sessions.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#FF5CA8" stroke-width="2"><path d="M5 9h17M5 17h12M5 25h7"/><path d="M27 6v22M23 24l4 4 4-4"/></svg>
+        <h3>Sorted leaderboard</h3>
+        <p>Saved wins and the current session are added together, then sorted so whoever is winning is always shown first.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#FFC36B" stroke-width="2"><path d="M4 30h26"/><rect x="7" y="14" width="6" height="16"/><rect x="20" y="6" width="6" height="24"/></svg>
+        <h3>Win chart</h3>
+        <p>The summary draws a bar chart of total wins per player, so you can see the rivalry at a glance.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>Tic Tac Toe</span>
+    <span>Scores you save here are kept in your own browser.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  // Saved sessions
+  const SEED = [
+    ["2026-10-28",1,0],["2026-10-28",0,1],["2026-10-28",1,0],["2026-10-28",1,0],["2026-11-09",1,0]
+  ];
+  const KEY = "ttt-sessions-v1";
+  const store = {
+    get(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } },
+    set(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  };
+
+  const LINES = [
+    [[0,0],[0,1],[0,2]],[[1,0],[1,1],[1,2]],[[2,0],[2,1],[2,2]],
+    [[0,0],[1,0],[2,0]],[[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2]],
+    [[0,0],[1,1],[2,2]],[[0,2],[1,1],[2,0]]
+  ];
+
+  const $ = id => document.getElementById(id);
+  const boardEl = $("board"), msg = $("msg"), turn = $("turn"), turnText = $("turnText");
+  let board, symbol, mode = "pvp", over, busy, p1 = 0, p2 = 0, pvpPlayed = false;
+
+  const xSvg = (cls) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="stroke sx ${cls}" style="--len:115" d="M10 10 L90 90"/><path class="stroke sx ${cls} d2" style="--len:115" d="M90 10 L10 90"/></svg>`;
+  const oSvg = (cls) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="stroke so ${cls}" style="--len:252" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/></svg>`;
+
+  function checkWinner(){
+    for (const line of LINES){
+      const [a,b,c] = line.map(([r,c]) => board[r][c]);
+      if (a !== "_" && a === b && b === c) return {who:a, line};
+    }
+    for (const row of board) if (row.includes("_")) return null;
+    return {who:"draw"};
+  }
+
+  function name(sym){
+    if (mode === "pvc") return sym === "X" ? "Your" : "Computer's";
+    return sym === "X" ? "Player 1's" : "Player 2's";
+  }
+
+  function setTurn(){
+    turn.dataset.sym = symbol; boardEl.dataset.sym = symbol;
+    turnText.textContent = `${name(symbol)} turn`;
+  }
+
+  function newGame(){
+    board = [["_","_","_"],["_","_","_"],["_","_","_"]];
+    symbol = "X"; over = false; busy = false;
+    boardEl.innerHTML = ""; boardEl.classList.remove("done");
+    for (let r=0;r<3;r++) for (let c=0;c<3;c++){
+      const b = document.createElement("button");
+      b.className = "cell"; b.type = "button";
+      b.dataset.r = r; b.dataset.c = c;
+      b.setAttribute("aria-label", `Row ${r}, column ${c}, empty`);
+      b.innerHTML = `<span class="ghost gx">${xSvg("")}</span><span class="ghost go">${oSvg("")}</span>`;
+      b.addEventListener("click", () => humanMove(r,c,b));
+      b.addEventListener("keydown", e => arrows(e,r,c));
+      boardEl.appendChild(b);
+    }
+    setTurn();
+    msg.className = "msg";
+    msg.textContent = mode === "pvc" ? "You're X. The computer plays O." : "X goes first";
+  }
+
+  function arrows(e,r,c){
+    const d = {ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const nr = (r+d[0]+3)%3, nc = (c+d[1]+3)%3;
+    boardEl.children[nr*3+nc].focus();
+  }
+
+  function cellAt(r,c){ return boardEl.children[r*3+c]; }
+
+  function place(r,c){
+    board[r][c] = symbol;
+    const el = cellAt(r,c);
+    el.dataset.v = symbol;
+    el.innerHTML = symbol === "X" ? xSvg("draw") : oSvg("draw");
+    el.setAttribute("aria-label", `Row ${r}, column ${c}, ${symbol}`);
+  }
+
+  function humanMove(r,c,el){
+    if (over || busy) return;
+    if (board[r][c] !== "_"){
+      msg.className = "msg warn"; msg.textContent = "That cell is taken. Choose another.";
+      el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+      return;
+    }
+    msg.className = "msg"; msg.textContent = "";
+    place(r,c);
+    if (finish()) return;
+    symbol = symbol === "X" ? "O" : "X"; setTurn();
+    if (mode === "pvc") computerMove();
+  }
+
+  function computerMove(){
+    busy = true;
+    msg.textContent = "Computer is thinking…";
+    setTimeout(() => {
+      let r, c;
+      do { r = Math.floor(Math.random()*3); c = Math.floor(Math.random()*3); } while (board[r][c] !== "_");
+      place(r,c);
+      msg.textContent = `Computer played row ${r}, column ${c}`;
+      busy = false;
+      if (finish()) return;
+      symbol = "X"; setTurn();
+    }, 550);
+  }
+
+  function finish(){
+    const res = checkWinner();
+    if (!res) return false;
+    over = true; boardEl.classList.add("done");
+    if (res.who === "draw"){
+      turnText.textContent = "It's a draw";
+      msg.textContent = "Board full, no winner";
+      return true;
+    }
+    res.line.forEach(([r,c]) => { const el = cellAt(r,c); el.classList.add("win"); el.style.color = res.who === "X" ? "var(--x)" : "var(--o)"; });
+    drawBeam(res.line, res.who);
+    if (mode === "pvp"){
+      pvpPlayed = true;
+      if (res.who === "X") p1++; else p2++;
+      $("s1").textContent = p1; $("s2").textContent = p2;
+      $("saveBtn").disabled = false;
+      turnText.textContent = res.who === "X" ? "Player 1 wins!" : "Player 2 wins!";
+      msg.textContent = "Added to this session";
+      renderBoard();
+    } else {
+      turnText.textContent = res.who === "X" ? "You win!" : "Computer wins!";
+      msg.textContent = "Practice game, not scored";
+    }
+    return true;
+  }
+
+  let lastBeam = null;
+  window.addEventListener("resize", () => {
+    if (!lastBeam) return;
+    const old = boardEl.querySelector(".beam"); if (!old) return;
+    old.remove(); drawBeam(...lastBeam, true);
+  });
+  function drawBeam(line, who, still){
+    lastBeam = [line, who];
+    const rect = boardEl.getBoundingClientRect();
+    const pt = ([r,c]) => {
+      const el = cellAt(r,c).getBoundingClientRect();
+      return [el.left - rect.left + el.width/2, el.top - rect.top + el.height/2];
+    };
+    let [x1,y1] = pt(line[0]), [x2,y2] = pt(line[2]);
+    const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx,dy), ext = 30;
+    x1 -= dx/len*ext; y1 -= dy/len*ext; x2 += dx/len*ext; y2 += dy/len*ext;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("class","beam");
+    svg.style.setProperty("--glow", who === "X" ? "var(--x)" : "var(--o)");
+    svg.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" pathLength="1"${still ? ' style="animation:none;stroke-dashoffset:0"' : ""}/>`;
+    boardEl.appendChild(svg);
+  }
+
+  // Mode switch
+  document.querySelectorAll("#modes button").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    $("modes").dataset.mode = mode;
+    document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    newGame();
+  }));
+  $("newBtn").addEventListener("click", newGame);
+
+  // Save session (appends a row, like the results file)
+  $("saveBtn").addEventListener("click", () => {
+    if (!pvpPlayed) return;
+    const d = new Date();
+    const date = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const rows = store.get(); rows.push([date,p1,p2]);
+    const ok = store.set(rows);
+    p1 = 0; p2 = 0; pvpPlayed = false;
+    $("s1").textContent = 0; $("s2").textContent = 0;
+    $("saveBtn").disabled = true;
+    renderBoard(rows.length);
+    toast(ok ? "Session saved to the leaderboard" : "Couldn't save in this browser. Private mode may be blocking storage.");
+  });
+
+  function toast(t){
+    const el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // Leaderboard + chart 
+  function renderBoard(){
+    const local = store.get();
+    const all = SEED.concat(local);
+    let t1 = p1, t2 = p2;
+    all.forEach(([,a,b]) => { t1 += a; t2 += b; });
+    const scores = [[t1,"Player 1","X"],[t2,"Player 2","O"]].sort((a,b) => b[0]-a[0] || (a[1] < b[1] ? -1 : 1));
+
+    $("ranks").innerHTML = scores.map(([n,who,sym],i) => `
+      <div class="rank">
+        <span class="pos">${i+1}</span>
+        <span class="who">${who}<small>Plays ${sym}</small></span>
+        <span class="n" style="color:${sym==="X"?"var(--x)":"var(--o)"}">${n}</span>
+      </div>`).join("");
+
+    $("hist").innerHTML = all.slice().reverse().map(([d,a,b],i) =>
+      `<tr class="${i < local.length ? "new" : ""}"><td>${d}</td><td>${a}</td><td>${b}</td></tr>`).join("");
+
+    // chart
+    const svg = $("chart");
+    const W = 420, H = 300, top = 30, base = 250, max = Math.max(1, ...scores.map(s=>s[0]));
+    const nice = Math.max(4, Math.ceil(max/4)*4), step = nice/4;
+    let grid = "";
+    for (let i=0;i<=4;i++){
+      const y = base - (base-top)*i/4;
+      grid += `<line x1="40" x2="${W-10}" y1="${y}" y2="${y}" stroke="rgba(160,175,255,${i?0.1:0.3})"/>
+               <text x="30" y="${y+4}" text-anchor="end">${step*i}</text>`;
+    }
+    const bw = 96, gap = (W-50-2*bw)/3;
+    const bars = scores.map(([n,who,sym],i) => {
+      const h = (base-top)*n/nice, x = 40+gap+(bw+gap)*i, col = sym==="X"?"#FF5CA8":"#5CF2FF";
+      return `<defs><linearGradient id="g${sym}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".25"/></linearGradient></defs>
+        <rect class="bar" x="${x}" y="${base-h}" width="${bw}" height="${h}" rx="10" fill="url(#g${sym})" style="filter:drop-shadow(0 0 14px ${col}66)"/>
+        <text class="val" x="${x+bw/2}" y="${base-h-10}" text-anchor="middle">${n}</text>
+        <text x="${x+bw/2}" y="${base+24}" text-anchor="middle">${who}</text>`;
+    }).join("");
+    svg.innerHTML = grid + bars;
+  }
+
+  newGame();
+  renderBoard();
+})();
+</script>
+</body>
+</html>
