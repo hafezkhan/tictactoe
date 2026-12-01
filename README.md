@@ -7,8 +7,6 @@
 [![Tests](https://github.com/hafezkhan/tictactoe/actions/workflows/tests.yml/badge.svg)](https://github.com/hafezkhan/tictactoe/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![matplotlib](https://img.shields.io/badge/charts-matplotlib-11557C)
-![JavaScript](https://img.shields.io/badge/web_version-JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![GitHub Pages](https://img.shields.io/badge/hosted_on-GitHub_Pages-222222?logo=github)
 
 [![Tic Tac Toe preview](og.png)](https://hafezkhan.github.io/tictactoe/)
 
@@ -58,7 +56,7 @@ Or [play it in your browser](https://hafezkhan.github.io/tictactoe/), no install
 
 ## Skills demonstrated
 
-Python · game logic with 2D lists · unit testing with pytest · tuples and sorting · input validation and error handling · CSV file persistence · data visualisation with matplotlib · translating a terminal program into a web app
+Python · game logic with 2D lists · unit testing with pytest · tuples and sorting · input validation and error handling · CSV file persistence · data visualisation with matplotlib
 
 ## Author
 
